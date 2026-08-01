@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Environment variables (secrets)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ChromaDB persistent data
+chroma-data/
