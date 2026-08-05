@@ -1,7 +1,13 @@
+import os
 from pathlib import Path
 
 import pytesseract
 from PIL import Image
+
+pytesseract.pytesseract.tesseract_cmd = os.getenv(
+    "TESSERACT_CMD",
+    "/opt/homebrew/bin/tesseract"
+)
 
 
 class ImageExtractor:
