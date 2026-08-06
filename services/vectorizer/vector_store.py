@@ -15,6 +15,8 @@ class VectorStore:
         path: str = Config.CHROMA_DB_PATH,
         collection_name: str = Config.COLLECTION_NAME,
     ) -> None:
+        # PersistentClient stores data on disk (./chroma-data) instead of
+        # requiring a running ChromaDB server. get_or_create makes re-runs safe.
         self._client = chromadb.PersistentClient(
             path=path,
             settings=Settings(anonymized_telemetry=False),
@@ -26,6 +28,8 @@ class VectorStore:
         chunks: List[ChunkMessage],
         embeddings: List[List[float]],
     ) -> None:
+        # Upsert (insert-or-update by chunk_id) lets re-ingestion overwrite a
+        # chunk rather than duplicating it in the collection.
         self._collection.upsert(
             ids=[chunk.chunk_id for chunk in chunks],
             embeddings=embeddings,

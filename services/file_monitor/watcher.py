@@ -49,6 +49,8 @@ class IngestionHandler(FileSystemEventHandler):
         self._lock = threading.Lock()
 
     def on_created(self, event) -> None:
+        # macOS doesn't emit close events reliably, so on "created" we spawn a
+        # thread that waits for the file to finish being written (see below).
         if not event.is_directory:
             threading.Thread(
                 target=self._publish_after_stable,
@@ -61,6 +63,8 @@ class IngestionHandler(FileSystemEventHandler):
             self._publish(event.src_path)
 
     def _publish_after_stable(self, src_path: str) -> None:
+        # Poll file size until it stops changing across checks; this means the
+        # writer is done and it's safe to hand the file to the next service.
         previous = -1
         for _ in range(self._stable_checks):
             try:
@@ -74,6 +78,7 @@ class IngestionHandler(FileSystemEventHandler):
         self._publish(src_path)
 
     def _publish(self, src_path: str) -> None:
+        # Filter out temp files and debounce duplicates, then emit NewFileMessage.
         path = Path(src_path)
         extension = path.suffix.lstrip(".").lower()
         if extension not in self._allowed or self._is_temp(path):
@@ -95,6 +100,8 @@ class IngestionHandler(FileSystemEventHandler):
             self._last_published[str(path)] = time.time()
 
     def _is_temp(self, path: Path) -> bool:
+        # Skip partially-written and hidden files (e.g. ".DS_Store", "*.part",
+        # "~foo") that editors and browsers leave around during saves.
         name = path.name
         lower = name.lower()
         if path.suffix.lower() in TEMP_SUFFIXES:
@@ -106,6 +113,8 @@ class IngestionHandler(FileSystemEventHandler):
         return lower in IGNORED_BASE_NAMES
 
     def _is_debounced(self, key: str) -> bool:
+        # A file may trigger both on_created and on_closed; suppress a second
+        # publish for the same path within the debounce window.
         with self._lock:
             last = self._last_published.get(key)
         return last is not None and (time.time() - last) < self._debounce_seconds

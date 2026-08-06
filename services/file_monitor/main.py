@@ -12,6 +12,7 @@ log = get_logger("file_monitor")
 
 def main() -> None:
     config = Config()
+    # Ensure the watched folder exists so users always have somewhere to drop files.
     watched = Path(config.WATCHED_FOLDER)
     watched.mkdir(parents=True, exist_ok=True)
 
@@ -24,6 +25,8 @@ def main() -> None:
     )
     handler = IngestionHandler(publisher, config.ALLOWED_EXTENSIONS)
 
+    # Watchdog runs the handler on a background OS-thread and notifies it of
+    # file-system events; the main loop just keeps the process alive.
     observer = Observer()
     observer.schedule(handler, str(watched), recursive=False)
     observer.start()

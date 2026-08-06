@@ -6,6 +6,8 @@ load_dotenv()
 
 
 class Config:
+    # Watch folder config. ALLOWED_EXTENSIONS controls which dropped files get
+    # ingested; anything else is ignored by the monitor.
     RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
     RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT", "5672"))
     RABBITMQ_USER = os.getenv("RABBITMQ_USER", "guest")

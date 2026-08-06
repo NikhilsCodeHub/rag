@@ -18,6 +18,7 @@ log = get_logger("text_extractor")
 
 def main() -> None:
     config = Config()
+    # Consume from File Monitor -> extract -> republish chunks for the Vectorizer.
     consumer = RabbitMQConsumer(
         host=config.RABBITMQ_HOST,
         port=config.RABBITMQ_PORT,
@@ -35,6 +36,7 @@ def main() -> None:
     chunker = RecursiveCharacterChunker(config.CHUNK_SIZE, config.CHUNK_OVERLAP)
 
     def on_new_file(raw: dict) -> None:
+        # Checkpoint of the ingest pipeline: turn the raw file into text.
         message = NewFileMessage(**raw)
         path = Path(message.file_path)
         log.info("Extracting text from %s", message.file_name)
@@ -49,6 +51,7 @@ def main() -> None:
         description = text[: config.DESCRIPTION_LENGTH].strip()
 
         for index, chunk_text in enumerate(chunks):
+            # One message per chunk so the Vectorizer can process them in parallel.
             chunk = ChunkMessage(
                 chunk_id=str(uuid.uuid4()),
                 chunk_text=chunk_text,

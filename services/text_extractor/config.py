@@ -6,6 +6,8 @@ load_dotenv()
 
 
 class Config:
+    # All settings are overridable via env vars / .env, with sane defaults for
+    # local dev. Split into of infra (RabbitMQ) and extraction tuning knobs.
     RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
     RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT", "5672"))
     RABBITMQ_USER = os.getenv("RABBITMQ_USER", "guest")

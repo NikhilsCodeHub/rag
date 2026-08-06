@@ -12,6 +12,8 @@ log = logging.getLogger(__name__)
 
 
 class Queues:
+    # Central registry of every queue name in the system. Keeping the names in
+    # one place avoids typos and makes the messaging topology easy to see.
     NEW_FILE = "new_file"
     CHUNKS_TO_PROCESS = "chunks-to-process"
     USER_QUESTIONS = "user_questions"
@@ -54,6 +56,7 @@ class RabbitMQBase:
         self._channel: Optional[pika.adapters.blocking_connection.BlockingChannel] = None
 
     def _connection_params(self) -> pika.ConnectionParameters:
+        # Timeouts, host and credentials for a single connection attempt.
         return pika.ConnectionParameters(
             host=self._host,
             port=self._port,
@@ -118,6 +121,7 @@ class RabbitMQBase:
                 time.sleep(delay)
 
     def _encode_body(self, message: Union[BaseModel, Mapping[str, Any], str]) -> bytes:
+        # Normalise the 3 accepted message types into a single UTF-8 JSON payload.
         if isinstance(message, BaseModel):
             return message.model_dump_json().encode("utf-8")
         if isinstance(message, Mapping):
@@ -132,6 +136,8 @@ class RabbitMQBase:
 
 
 class RabbitMQPublisher(RabbitMQBase):
+    # One-way sender: ensures a connection and declares the queue every time so
+    # publishers don't race consumers on first boot.
     def publish(self, queue: str, message: Union[BaseModel, Mapping[str, Any], str]) -> None:
         self._ensure_connection()
         self._declare_queue(queue)
@@ -183,6 +189,8 @@ class RabbitMQConsumer(RabbitMQBase):
                 return
 
     def _handler(self, queue: str, callback: Callable[[dict], None]):
+        # Wraps the user callback with ack/nack semantics: ack on success, nack
+        # without requeue on failure so the message moves to the DLQ.
         def on_message(ch, method, properties, body):
             try:
                 message = json.loads(body)

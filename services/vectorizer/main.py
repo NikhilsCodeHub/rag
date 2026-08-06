@@ -13,6 +13,7 @@ log = get_logger("vectorizer")
 
 def main() -> None:
     config = Config()
+    # Wire up the two heavy dependencies (model + store) once, not per-message.
     consumer = RabbitMQConsumer(
         host=config.RABBITMQ_HOST,
         port=config.RABBITMQ_PORT,
@@ -24,6 +25,7 @@ def main() -> None:
     store = VectorStore(config.CHROMA_DB_PATH, config.COLLECTION_NAME)
 
     def on_chunk(raw: dict) -> None:
+        # End of the ingestion pipeline: embed the chunk text and persist it.
         chunk = ChunkMessage(**raw)
         log.info(
             "Vectorizing chunk %s from %s",

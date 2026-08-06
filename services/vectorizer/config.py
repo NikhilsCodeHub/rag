@@ -6,6 +6,8 @@ load_dotenv()
 
 
 class Config:
+    # Infra connection details plus the embedding model and on-disk ChromaDB
+    # location. Defaults keep a local dev environment working out of the box.
     RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
     RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT", "5672"))
     RABBITMQ_USER = os.getenv("RABBITMQ_USER", "guest")

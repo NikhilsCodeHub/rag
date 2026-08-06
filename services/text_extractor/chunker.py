@@ -24,6 +24,8 @@ class RecursiveCharacterChunker:
         return self._split(text, self.separators)
 
     def _split(self, text: str, separators: List[str]) -> List[str]:
+        # Choose the first separator that actually appears in the text, split on
+        # it, then recurse into any piece still larger than the chunk size.
         final: List[str] = []
         separator = separators[-1]
         new_separators: List[str] = []
@@ -57,6 +59,8 @@ class RecursiveCharacterChunker:
         return final
 
     def _merge(self, pieces: List[str], separator: str) -> List[str]:
+        # Combine small pieces into chunks up to chunk_size, keeping the last
+        # chunk_overlap characters so context isn't lost across chunk boundaries.
         chunks: List[str] = []
         current: List[str] = []
         total = 0

@@ -12,5 +12,7 @@ class EmbeddingModel:
         self._model = SentenceTransformer(model_name)
 
     def embed(self, texts: List[str]) -> List[List[float]]:
+        # Encode with L2-normalization so cosine similarity == dot product,
+        # making ChromaDB's default distance ranking meaningful.
         vectors = self._model.encode(texts, normalize_embeddings=True)
         return [list(map(float, vec)) for vec in vectors]
