@@ -45,6 +45,7 @@ class RetrievedChunk(BaseModel):
 class ToSummarizeMessage(BaseModel):
     """Question plus retrieved chunks, sent by Question Processor to the Summarizer."""
     unique_id: str
+    user_id: str
     question: str
     chunks: List[RetrievedChunk]
     datetime: str

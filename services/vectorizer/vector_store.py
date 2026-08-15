@@ -15,8 +15,21 @@ class VectorStore:
         path: str = Config.CHROMA_DB_PATH,
         collection_name: str = Config.COLLECTION_NAME,
     ) -> None:
-        # PersistentClient stores data on disk (./chroma-data) instead of
-        # requiring a running ChromaDB server. get_or_create makes re-runs safe.
+        # ------------------------------------------------------------------
+        # CHROMADB MODE: EMBEDDED (PersistentClient) — current.
+        # Data is stored on disk (./chroma-data) inside this process. No
+        # server needed.
+        #
+        # TO SWITCH TO SERVER MODE (the `chromadb` docker container, port 8000):
+        #   1. docker compose up -d chromadb
+        #   2. Replace the PersistentClient below with:
+        #        self._client = chromadb.HttpClient(
+        #            host=Config.CHROMA_SERVER_HOST, port=Config.CHROMA_SERVER_PORT,
+        #            settings=Settings(anonymized_telemetry=False))
+        #   3. The Question Processor MUST switch to HttpClient too (it reads
+        #      the same collection), so both services use the same mode.
+        #      Never mix modes on the same data dir (sqlite lock conflicts).
+        # ------------------------------------------------------------------
         self._client = chromadb.PersistentClient(
             path=path,
             settings=Settings(anonymized_telemetry=False),

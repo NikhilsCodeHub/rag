@@ -10,6 +10,9 @@ services:
     ports:
       - "6379:6379"
 
+  # ChromaDB server mode. OPTIONAL: only used if the vectorizer / question
+  # processor switch from PersistentClient to HttpClient. Keep stopped for the
+  # embedded (PersistentClient) setup — running it conflicts on ./chroma-data.
   chromadb:
     image: chromadb/chroma:latest
     ports:

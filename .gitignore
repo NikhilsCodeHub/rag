@@ -12,3 +12,6 @@ venv/
 
 # ChromaDB persistent data
 chroma-data/
+
+# Ingest drop folder (documents waiting to be processed)
+inbox/

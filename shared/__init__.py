@@ -1,3 +1,4 @@
+from .cache import question_hash
 from .logging import get_logger
 from .message_models import (
     AIResponseMessage,
@@ -20,4 +21,5 @@ __all__ = [
     "ToSummarizeMessage",
     "UserQuestionMessage",
     "get_logger",
+    "question_hash",
 ]
