@@ -8,35 +8,33 @@ retrieving relevant chunks and passing them to an LLM for a final answer.
 All services communicate over RabbitMQ using typed, versioned message models
 defined in `shared/message_models.py`.
 
+### Ingestion pipeline
+
+```mermaid
+flowchart LR
+    subgraph Ingestion Pipeline
+        USER([User drops file]) --> FM["File Monitor<br/>(watchdog)"]
+        FM -- "new_file" --> TE["Text Extractor<br/>(PyMuPDF / Tesseract OCR)"]
+        TE -- "chunks-to-process" --> VZ["Vectorizer<br/>(sentence-transformers)"]
+        VZ --> VDB[("ChromaDB<br/>(embedded)")]
+    end
 ```
-┌─────────────────────── INGESTION PIPELINE ───────────────────────┐
-│                                                                  │
-│  [User drops file]                                               │
-│       │                                                          │
-│       ▼                                                          │
-│  File Monitor ──new_file──▶ Text Extractor ──chunks-to-process──▶ Vectorizer ──▶ ChromaDB (embedded)
-│  (watchdog)                 (PyMuPDF / Tesseract OCR)            (sentence-transformers)    │
-│                                                           │                                │
-└───────────────────────────────────────────────────────────┼────────────────────────────────┘
-                                                            │ same collection
-┌────────────────────────── QUERY PIPELINE ─────────────────┼────────────────┐
-│                                                            │               │
-│  [User POST /ask]                                          ▼               │
-│       │                                                    │               │
-│       ▼                                                    │               │
-│  API Gateway ──user_questions──▶ Question Processor ──▶ ChromaDB (top-k)    │
-│  (FastAPI)     │                    │  (embed question)        │            │
-│       │        │                    ▼                          │            │
-│       │        │            to_summarize                      │            │
-│       │        │                    │                          │            │
-│       │        │                    ▼                          │            │
-│       │        └──▶ Summarizer ──▶ LLM (OpenAI-compatible)     │            │
-│       │                     │                                   │            │
-│       │               cache write + ai_response                 │            │
-│       ▼                     │                                   ▼            │
-│  [GET /answer/{id}] ◀── Redis ◀────────────────────────────────┘            │
-│  (background consumer writes answer:{unique_id})                            │
-└──────────────────────────────────────────────────────────────────────────────┘
+
+### Query pipeline
+
+```mermaid
+flowchart LR
+    subgraph Query Pipeline
+        U1([User POST /ask]) --> GW["API Gateway<br/>(FastAPI)"]
+        GW -- "user_questions" --> QP["Question Processor<br/>(embed question)"]
+        QP --> VDB[("ChromaDB<br/>(top-k)")]
+        QP -- "to_summarize" --> SUM["Summarizer"]
+        SUM --> LLM["LLM<br/>(OpenAI-compatible)"]
+        SUM -- "ai_response" --> GW
+        SUM -- "cache write" --> RC[("Redis Cache")]
+        GW -- "cache check / answer lookup" --> RC
+        U2([User GET /answer/id]) --> GW
+    end
 ```
 
 ---
