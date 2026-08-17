@@ -37,7 +37,7 @@ def main() -> None:
         # Middle of the query pipeline: embed the question, fetch relevant
         # chunks, and hand question + context over to the Summarizer.
         question = UserQuestionMessage(**raw)
-        log.info("Processing question %s", question.unique_id)
+        log.info("Processing question %s, id: %s", question.question, question.unique_id)
 
         embedding = embedder.embed([question.question])[0]
         chunks = search.query(embedding)

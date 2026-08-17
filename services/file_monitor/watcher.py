@@ -7,7 +7,9 @@ from typing import Set
 
 from watchdog.events import FileSystemEventHandler
 
-from shared import NewFileMessage, Queues, RabbitMQPublisher
+from shared import NewFileMessage, Queues, RabbitMQPublisher, get_logger
+
+log = get_logger("file_monitor")
 
 TEMP_PREFIXES = (".", "~")
 TEMP_SUFFIXES = (
@@ -96,6 +98,9 @@ class IngestionHandler(FileSystemEventHandler):
             file_size=size,
         )
         self._publisher.publish(Queues.NEW_FILE, message)
+        log.info(
+            "Published new_file message for %s (size=%d)", message.file_name, size
+        )
         with self._lock:
             self._last_published[str(path)] = time.time()
 

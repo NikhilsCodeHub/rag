@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import threading
 import time
 from typing import Any, Callable, Mapping, Optional, Union
 
@@ -137,21 +138,28 @@ class RabbitMQBase:
 
 class RabbitMQPublisher(RabbitMQBase):
     # One-way sender: ensures a connection and declares the queue every time so
-    # publishers don't race consumers on first boot.
+    # publishers don't race consumers on first boot. Publishes are serialised
+    # with a lock because pika's BlockingConnection is not thread-safe and the
+    # file monitor publishes from watchdog's background threads.
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._publish_lock = threading.Lock()
+
     def publish(self, queue: str, message: Union[BaseModel, Mapping[str, Any], str]) -> None:
-        self._ensure_connection()
-        self._declare_queue(queue)
-        assert self._channel is not None
-        self._channel.basic_publish(
-            exchange="",
-            routing_key=queue,
-            body=self._encode_body(message),
-            properties=pika.BasicProperties(
-                content_type="application/json",
-                delivery_mode=2,
-            ),
-        )
-        log.info("Published message to queue %s", queue)
+        with self._publish_lock:
+            self._ensure_connection()
+            self._declare_queue(queue)
+            assert self._channel is not None
+            self._channel.basic_publish(
+                exchange="",
+                routing_key=queue,
+                body=self._encode_body(message),
+                properties=pika.BasicProperties(
+                    content_type="application/json",
+                    delivery_mode=2,
+                ),
+            )
+            log.info("Published message to queue %s", queue)
 
 
 class RabbitMQConsumer(RabbitMQBase):

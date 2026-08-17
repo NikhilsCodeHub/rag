@@ -42,6 +42,8 @@ class VectorSearch:
 
         chunks: List[RetrievedChunk] = []
         for doc, metadata, distance in zip(documents, metadatas, distances):
+            # ChromaDB may return None metadata for a chunk; treat it as empty.
+            metadata = metadata or {}
             chunks.append(
                 RetrievedChunk(
                     text=doc,

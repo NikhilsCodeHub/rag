@@ -1,4 +1,4 @@
-import uuid
+import hashlib
 from pathlib import Path
 
 from shared import (
@@ -52,8 +52,13 @@ def main() -> None:
 
         for index, chunk_text in enumerate(chunks):
             # One message per chunk so the Vectorizer can process them in parallel.
+            # The chunk_id is a deterministic hash of (file, index, text) so
+            # re-ingesting the same file produces identical ids and the
+            # Vectorizer's upsert overwrites instead of duplicating chunks.
             chunk = ChunkMessage(
-                chunk_id=str(uuid.uuid4()),
+                chunk_id=hashlib.sha256(
+                    f"{message.file_name}\0{index}\0{chunk_text}".encode("utf-8")
+                ).hexdigest(),
                 chunk_text=chunk_text,
                 file_name=message.file_name,
                 description=description,
