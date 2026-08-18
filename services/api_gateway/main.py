@@ -1,12 +1,15 @@
 import json
 import threading
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 import redis
 from fastapi import FastAPI
 
 from shared import AIResponseMessage, Queues, RabbitMQConsumer, RabbitMQPublisher, get_logger
 from services.api_gateway.config import Config
+from services.api_gateway.metrics_store import MetricsStore
+from services.api_gateway.routers.dashboard import router as dashboard_router
 from services.api_gateway.routers.questions import ANSWER_KEY_PREFIX, router
 
 log = get_logger("api_gateway")
@@ -18,6 +21,7 @@ gateway_config = Config()
 def _consume_responses(
     consumer: RabbitMQConsumer,
     redis_client: redis.Redis,
+    metrics: MetricsStore,
     ttl: int,
 ) -> None:
     """Background thread: write each ai_response into Redis by unique_id so
@@ -30,6 +34,7 @@ def _consume_responses(
             json.dumps(message.model_dump()),
             ex=ttl,
         )
+        metrics.complete_question(message.unique_id, datetime.now(timezone.utc).isoformat())
         log.info("Stored answer for %s", message.unique_id)
 
     consumer.consume(Queues.AI_RESPONSE, on_response)
@@ -50,6 +55,7 @@ async def lifespan(app: FastAPI):
         db=gateway_config.REDIS_DB,
         decode_responses=True,
     )
+    metrics = MetricsStore(gateway_config.METRICS_DB_PATH)
 
     consumer = RabbitMQConsumer(
         host=gateway_config.RABBITMQ_HOST,
@@ -60,12 +66,14 @@ async def lifespan(app: FastAPI):
     )
     thread = threading.Thread(
         target=_consume_responses,
-        args=(consumer, redis_client, gateway_config.CACHE_TTL_SECONDS),
+        args=(consumer, redis_client, metrics, gateway_config.CACHE_TTL_SECONDS),
         daemon=True,
     )
 
     app.state.publisher = publisher
     app.state.redis = redis_client
+    app.state.metrics = metrics
+    app.state.config = gateway_config
     thread.start()
     log.info("API Gateway started; consuming ai_response in background thread")
 
@@ -76,3 +84,4 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="RAG API Gateway", lifespan=lifespan)
 app.include_router(router)
+app.include_router(dashboard_router)

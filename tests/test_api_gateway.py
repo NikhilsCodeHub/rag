@@ -6,9 +6,11 @@ import redis
 from fastapi.testclient import TestClient
 
 from services.api_gateway.main import app
+from services.api_gateway.metrics_store import MetricsStore
 
 publisher = MagicMock()
 redis_client = MagicMock()
+metrics = MagicMock()
 
 
 @pytest.fixture(autouse=True)
@@ -16,11 +18,13 @@ def _reset_mocks():
     # Prevent call history (and return values) from leaking between tests.
     publisher.reset_mock()
     redis_client.reset_mock()
+    metrics.reset_mock()
 
 
 def _make_app_state():
     app.state.publisher = publisher
     app.state.redis = redis_client
+    app.state.metrics = metrics
     return TestClient(app)
 
 

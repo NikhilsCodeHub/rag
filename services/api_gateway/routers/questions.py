@@ -6,6 +6,7 @@ import redis
 from fastapi import APIRouter, Request
 
 from shared import Queues, RabbitMQPublisher, UserQuestionMessage, question_hash
+from services.api_gateway.metrics_store import MetricsStore
 from services.api_gateway.models import AnswerResponse, AskRequest, AskResponse
 
 router = APIRouter()
@@ -24,13 +25,18 @@ async def ask(question_request: AskRequest, request: Request) -> AskResponse:
     state = request.app.state
     cache: redis.Redis = state.redis
     publisher: RabbitMQPublisher = state.publisher
+    metrics: MetricsStore = state.metrics
 
     key = question_hash(question_request.question)
     cached = cache.get(f"{CACHE_KEY_PREFIX}{key}")
+    asked_at = _now()
     if cached is not None:
         response = json.loads(cached)
+        unique_id = response.get("unique_id", "")
+        metrics.record_question(unique_id, question_request.user_id, question_request.question, asked_at)
+        metrics.complete_question(unique_id, asked_at)
         return AskResponse(
-            unique_id=response.get("unique_id", ""),
+            unique_id=unique_id,
             status="completed",
             cached=True,
             response=response.get("response"),
@@ -39,10 +45,11 @@ async def ask(question_request: AskRequest, request: Request) -> AskResponse:
     unique_id = str(uuid4())
     message = UserQuestionMessage(
         user_id=question_request.user_id,
-        datetime=_now(),
+        datetime=asked_at,
         question=question_request.question,
         unique_id=unique_id,
     )
+    metrics.record_question(unique_id, question_request.user_id, question_request.question, asked_at)
     publisher.publish(Queues.USER_QUESTIONS, message)
     return AskResponse(unique_id=unique_id, status="processing")
 

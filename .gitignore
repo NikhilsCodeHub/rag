@@ -15,3 +15,8 @@ chroma-data/
 
 # Ingest drop folder (documents waiting to be processed)
 inbox/
+
+# Metrics dashboard (question history)
+metrics.db
+metrics.db-wal
+metrics.db-shm

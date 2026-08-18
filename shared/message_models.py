@@ -24,6 +24,7 @@ class ChunkMessage(BaseModel):
     description: str = ""
     original_path: str
     chunk_index: int
+    file_size: int = 0
 
 
 class UserQuestionMessage(BaseModel):

@@ -18,3 +18,9 @@ class Config:
     REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
     REDIS_DB = int(os.getenv("REDIS_DB", "0"))
     CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "86400"))
+
+    # Dashboard: on-disk SQLite for question/usage history and the same
+    # ChromaDB collection the vectorizer writes so /dashboard can report on it.
+    METRICS_DB_PATH = os.getenv("METRICS_DB_PATH", "./metrics.db")
+    CHROMA_DB_PATH = os.getenv("CHROMA_DB_PATH", "./chroma-data")
+    COLLECTION_NAME = os.getenv("COLLECTION_NAME", "rag_documents")

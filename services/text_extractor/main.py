@@ -64,6 +64,7 @@ def main() -> None:
                 description=description,
                 original_path=message.file_path,
                 chunk_index=index,
+                file_size=message.file_size,
             )
             publisher.publish(Queues.CHUNKS_TO_PROCESS, chunk)
             log.info("Published chunk %d for %s", index, message.file_name)

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import List
 
 import chromadb
@@ -43,6 +44,7 @@ class VectorStore:
     ) -> None:
         # Upsert (insert-or-update by chunk_id) lets re-ingestion overwrite a
         # chunk rather than duplicating it in the collection.
+        embedded_at = datetime.now(timezone.utc).isoformat()
         self._collection.upsert(
             ids=[chunk.chunk_id for chunk in chunks],
             embeddings=embeddings,
@@ -54,6 +56,8 @@ class VectorStore:
                     "original_path": chunk.original_path,
                     "chunk_index": chunk.chunk_index,
                     "chunk_text": chunk.chunk_text,
+                    "file_size": chunk.file_size,
+                    "embedded_at": embedded_at,
                 }
                 for chunk in chunks
             ],
