@@ -201,8 +201,9 @@ separate terminal per service, or suffix with `nohup ... &` (see the
 ```
 
 The gateway's OpenAPI docs are then available at
-<http://localhost:8000/docs> and the health check at
-<http://localhost:8000/health>.
+<http://localhost:8000/docs>, the health check at
+<http://localhost:8000/health>, and the metrics dashboard at
+<http://localhost:8000/dashboard>.
 
 ### 3.4 Background / production style
 
@@ -325,12 +326,32 @@ Notes:
 - **Empty documents** — text extraction that yields no text is logged and
   skipped.
 
-### 4.6 API summary
+### 4.6 Dashboard
+
+Point a browser at <http://localhost:8000/dashboard> for a live overview of the
+pipeline. It shows:
+
+- **Summary cards** — documents embedded, total vector records, questions
+  asked/answered, aggregate main-queue depth, and total dead-letter messages.
+- **Weekly usage chart** — questions asked per ISO week over the last 8 weeks.
+- **Queue depths** — message counts for every queue and its `.dlq` (via passive
+  `queue_declare`; nothing is consumed).
+- **Documents embedded** — per file: name, size, chunk count, and embedding
+  timestamp, aggregated from the ChromaDB chunk metadata.
+- **Recent questions** — last 20 asks with user, timestamp, and status.
+
+Question history is persisted in a local SQLite database (`metrics.db`,
+configurable via `METRICS_DB_PATH`) — see the
+[Configuration Reference](#5-configuration-reference). Each `/ask` is recorded
+and marked complete when the answer arrives (or immediately for a cache hit).
+
+### 4.7 API summary
 
 | Endpoint | Method | Body / Params | Returns |
 |---|---|---|---|
 | `/ask` | POST | `{"user_id": str, "question": str}` | `202` `{unique_id, status, cached, response?}` |
 | `/answer/{unique_id}` | GET | — | `200` `{unique_id, status, response?}` |
+| `/dashboard` | GET | — | `200` HTML metrics dashboard |
 | `/health` | GET | — | `{"status": "ok" \| "unhealthy"}` |
 | `/docs` | GET | — | Swagger UI |
 
@@ -354,6 +375,7 @@ template.
 | `REDIS_PORT` | `6379` | Gateway, Summarizer | Redis port |
 | `REDIS_DB` | `0` | Gateway, Summarizer | Redis logical DB |
 | `CACHE_TTL_SECONDS` | `86400` | Gateway, Summarizer | TTL for cached answers + answer records |
+| `METRICS_DB_PATH` | `./metrics.db` | API Gateway | SQLite file backing the `/dashboard` question history |
 | `CHROMA_DB_PATH` | `./chroma-data` | Vectorizer, Question Processor | On-disk location for embedded ChromaDB |
 | `COLLECTION_NAME` | `rag_documents` | Vectorizer, Question Processor | ChromaDB collection name (must match between the two) |
 | `EMBEDDING_MODEL_NAME` | `all-MiniLM-L6-v2` | Vectorizer, Question Processor | sentence-transformers model (**must match between the two**) |
@@ -453,7 +475,8 @@ rag/
 │   ├── vectorizer/             # Embeds chunks, upserts into ChromaDB
 │   ├── question_processor/     # Embeds questions, retrieves top-k chunks
 │   ├── summarizer/             # Calls LLM, caches + publishes answer
-│   └── api_gateway/            # FastAPI REST layer (POST /ask, GET /answer)
+│   └── api_gateway/            # FastAPI REST layer (POST /ask, GET /answer,
+│                               #   GET /dashboard), SQLite metrics store
 ├── tests/                      # pytest suites
 └── docs/
     ├── architecture.md         # Design doc, diagrams, future work
