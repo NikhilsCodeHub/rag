@@ -111,7 +111,7 @@ sequenceDiagram
     Q1->>TE: Consume message
     TE->>TE: Extract text (PyMuPDF for PDF, pytesseract for images)
     TE->>TE: Chunk text (recursive character splitting)
-    TE->>Q2: Publish per chunk {chunk_text, file_name, description, original_path}
+    TE->>Q2: Publish per chunk {chunk_text, file_name, original_path}
     Q2->>VZ: Consume message
     VZ->>VZ: Generate embedding (sentence-transformers)
     VZ->>VDB: Store {embedding_vector, metadata}
